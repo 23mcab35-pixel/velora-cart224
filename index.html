@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELORA MART</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color: white;
+    font-family: Arial;
+}
+
+/* Navbar */
+.navbar {
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+}
+
+/* Cards */
+.card {
+    background: white;
+    color: black;
+    border-radius: 15px;
+    overflow: hidden;
+    transition: 0.3s;
+}
+.card:hover {
+    transform: scale(1.05);
+}
+
+/* Images */
+.card img {
+    height: 200px;
+    width: 100%;
+    object-fit: cover;
+}
+
+/* Button */
+.btn-cart {
+    background: #28a745;
+    color: white;
+    font-weight: bold;
+}
+
+/* Cart Popup */
+.cart-box {
+    position: fixed;
+    right: 20px;
+    top: 80px;
+    width: 320px;
+    background: white;
+    color: black;
+    border-radius: 10px;
+    padding: 15px;
+    display: none;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.qty-btn {
+    padding: 2px 8px;
+    margin: 0 5px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar p-3">
+<div class="container-fluid">
+<h3 class="text-info">VELORA MART</h3>
+
+<input type="text" id="search" class="form-control w-50" placeholder="Search products...">
+
+<button class="btn btn-outline-light" onclick="toggleCart()">
+🛒 (<span id="cart-count">0</span>)
+</button>
+</div>
+</nav>
+
+<!-- PRODUCTS -->
+<div class="container mt-4">
+<div class="row" id="product-list"></div>
+</div>
+
+<!-- CART -->
+<div class="cart-box" id="cart-box">
+<h5>🛒 Cart</h5>
+<div id="cart-items"></div>
+<h6>Total: ₹<span id="total">0</span></h6>
+<button class="btn btn-success w-100 mt-2">Checkout</button>
+</div>
+
+<script>
+
+/* PRODUCTS */
+let products = [
+{ name:"Smartphone", price:70000, img:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80" },
+{ name:"Laptop", price:90000, img:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80" },
+{ name:"Headphones", price:3000, img:"https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=500&q=80" },
+{ name:"Smart Watch", price:6000, img:"https://images.unsplash.com/photo-1517433456452-f9633a875f6f?auto=format&fit=crop&w=500&q=80" },
+{ name:"T-Shirt", price:999, img:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=500&q=80" },
+{ name:"Shoes", price:2500, img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80" },
+{ name:"Backpack", price:1500, img:"https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?auto=format&fit=crop&w=500&q=80" },
+{ name:"Sunglasses", price:1200, img:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=500&q=80" }
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+/* DISPLAY PRODUCTS */
+function displayProducts(list){
+let html = "";
+list.forEach((p,i)=>{
+html += `
+<div class="col-md-3 mb-4">
+<div class="card p-2">
+<img src="${p.img}" onerror="this.src='https://via.placeholder.com/200'">
+<h5>${p.name}</h5>
+<p>₹${p.price}</p>
+<button class="btn btn-cart w-100" onclick="addToCart(${i})">Add to Cart</button>
+</div>
+</div>`;
+});
+document.getElementById("product-list").innerHTML = html;
+}
+displayProducts(products);
+
+/* SEARCH */
+document.getElementById("search").addEventListener("keyup", function(){
+let val = this.value.toLowerCase();
+let filtered = products.filter(p => p.name.toLowerCase().includes(val));
+displayProducts(filtered);
+});
+
+/* ADD TO CART */
+function addToCart(index){
+let item = products[index];
+let exist = cart.find(p => p.name === item.name);
+
+if(exist){
+exist.qty++;
+} else {
+item.qty = 1;
+cart.push(item);
+}
+
+updateCart();
+}
+
+/* UPDATE CART */
+function updateCart(){
+let html = "";
+let total = 0;
+
+cart.forEach((p,i)=>{
+total += p.price * p.qty;
+
+html += `
+<div class="d-flex justify-content-between align-items-center mb-2">
+<div>
+${p.name} <br> ₹${p.price}
+</div>
+<div>
+<button class="btn btn-danger qty-btn" onclick="decrease(${i})">-</button>
+${p.qty}
+<button class="btn btn-success qty-btn" onclick="increase(${i})">+</button>
+</div>
+</div>`;
+});
+
+document.getElementById("cart-items").innerHTML = html;
+document.getElementById("total").innerText = total;
+document.getElementById("cart-count").innerText = cart.length;
+
+localStorage.setItem("cart", JSON.stringify(cart));
+}
+
+/* INCREASE */
+function increase(i){
+cart[i].qty++;
+updateCart();
+}
+
+/* DECREASE */
+function decrease(i){
+cart[i].qty--;
+if(cart[i].qty <= 0) cart.splice(i,1);
+updateCart();
+}
+
+/* TOGGLE CART */
+function toggleCart(){
+let box = document.getElementById("cart-box");
+box.style.display = box.style.display === "block" ? "none" : "block";
+}
+
+updateCart();
+
+</script>
+
+</body>
+</html>
